@@ -1053,3 +1053,15 @@ body:has(#bashRow:not([hidden])):has(#reconnectBtn:not([hidden])) { --h:262px; }
 .ev-head .ev-add:active { background:rgba(221,105,54,.16); }
 .ev-head .ev-add:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 .ev-head .ev-add svg { transform:none; transition:none; }
+
+/* The paperclip: beside the mic, the same quiet square (images join the
+   screenshots, a video becomes the recording). Off when nothing more fits. */
+.composer .ai-field.has-mic, .composer .ai-field.has-mic:focus, #descField { padding-right:72px; }
+.desc-clip { position:absolute; right:36px; top:50%; transform:translateY(-50%); z-index:2; width:28px; height:28px; padding:0; border:0; border-radius:8px;
+  display:grid; place-items:center; cursor:pointer; background:none; color:var(--muted); transition:background var(--t), color var(--t); }
+.desc-clip svg { width:16px; height:16px; }
+.desc-clip:hover:not(:disabled) { background:rgba(26,22,18,.06); color:var(--ink); }
+.desc-clip:active:not(:disabled) { transform:translateY(-50%) scale(.94); }
+.desc-clip:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.desc-clip:disabled { opacity:.35; cursor:default; }
+.composer .ai-wrap .desc-mic-msg { right:70px; }

@@ -22,7 +22,10 @@ export default function EvidenceCard({
   canRemove,
   index,
   tile = false,
+  label,
 }: {
+  /** What the card says it is: "Screenshot 2", "Recording", "Replay". */
+  label: string;
   briefId: string;
   url: string;
   filename: string;
@@ -105,22 +108,26 @@ export default function EvidenceCard({
         <DownloadButton url={url} filename={filename} />
       </div>
       {kind === "image" ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={url}
-          alt={`Evidence ${index + 1}`}
-          className={tile ? "aspect-[16/10] w-full bg-surface-2 object-contain" : "w-full"}
-        />
+        tile ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={url} alt={`Evidence ${index + 1}`} className="aspect-[16/10] w-full bg-surface-2 object-contain" />
+        ) : (
+          // Full width, but never taller than a screen and never blown up past
+          // its own size: a phone screenshot sits centred instead of filling
+          // the page, a small crop stays sharp.
+          <div className="flex justify-center bg-surface-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={url} alt={`Evidence ${index + 1}`} className="block max-h-[min(560px,70vh)] w-auto max-w-full object-contain" />
+          </div>
+        )
       ) : kind === "replay" ? (
         <ReplayPlayer url={url} voiceUrl={voiceUrl} />
       ) : (
-        <video src={url} controls className="w-full bg-ink" />
+        // the same cap: a phone video is letterboxed, not a page tall
+        <video src={url} controls className="block max-h-[min(560px,70vh)] w-full bg-ink object-contain" />
       )}
       <div className="flex items-center gap-2 border-t border-hairline px-3 py-2 text-xs text-muted">
-        <span className="shrink-0 text-ink-2">
-          {kind === "image" ? "Screenshot" : kind === "replay" ? "Replay" : "Recording"}
-        </span>
-        <span className="min-w-0 truncate font-mono text-[11px]">{filename}</span>
+        <span className="shrink-0 text-ink-2">{label}</span>
       </div>
     </div>
   );

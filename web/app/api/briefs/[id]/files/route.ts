@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { bearerFromHeader, userIdForToken } from "@/lib/extauth";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import { corsPreflight, jsonCors } from "@/lib/cors";
+import { checkUploadNames } from "@/lib/upload-names";
 
 export function OPTIONS() {
   return corsPreflight();
@@ -23,9 +24,9 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   if (!userId) return jsonCors({ error: "unauthorized" }, { status: 401 });
 
   const body = await req.json().catch(() => ({}) as { files?: string[] });
-  const files = Array.isArray(body?.files)
-    ? body.files.filter((f: unknown): f is string => typeof f === "string" && f.length > 0)
-    : [];
+  // The names are put into storage paths: only the extension's own names pass.
+  const files = checkUploadNames(body?.files);
+  if (!files) return jsonCors({ error: "bad file names" }, { status: 400 });
   if (!files.length) return jsonCors({ error: "no files" }, { status: 400 });
 
   const admin = createAdminSupabase();

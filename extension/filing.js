@@ -267,8 +267,14 @@ export async function fileDraft(mode) {
   if (d.uploading) return { ok: false, error: 'The recording is still uploading' };
   if (!isReadyDraft(d)) return { ok: false, error: 'Nothing to file' };
 
-  await addFilingDraft(d, mode);
-  await setDraft(emptyDraft());
+  // One write: the brief moves to `filingDrafts` and a fresh draft takes its
+  // place. Two writes held the brief twice for a moment, and three big
+  // screenshots twice is past chrome.storage's 10 MB: Create failed with
+  // "quota exceeded".
+  const { filingDrafts = {} } = await chrome.storage.local.get('filingDrafts');
+  filingDrafts[d.id] = { ...d, filingMode: mode, filingStartedAt: Date.now() };
+  await chrome.storage.local.set({ filingDrafts, draft: emptyDraft() });
+  chrome.runtime.sendMessage({ type: 'DRAFT_CHANGED' }).catch(() => {});
   fileInBackground(d, mode).catch((err) => console.warn('[brief/filing] background filing:', err));
   return { ok: true, queued: true };
 }
