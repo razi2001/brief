@@ -181,6 +181,7 @@ function render() {
   renderGallery();
   renderBash();
   updateCreate();
+  updateClip();
   setBrandSpin(!!draft.filing || !!draft.uploading);
   lastSig = sig(draft);
 }
@@ -221,7 +222,7 @@ function renderGallery() {
     html += `<div class="tile shot" data-shot="${s.id}">` +
       `<button class="remove" data-rm="${s.id}" aria-label="Remove screenshot">${X_SVG}</button>` +
       `<div class="thumb"><img src="${s.dataUrl}" alt="Screenshot ${i + 1}"></div>` +
-      `<div class="rc-body"><div class="rep-t">Screenshot ${i + 1}</div>` +
+      `<div class="rc-body"><div class="rep-t">${s.name ? esc(s.name) : `Screenshot ${i + 1}`}</div>` +
       // its note, typed right here in the row (the picture opens the screenshot)
       // its note as a line of text, like the video's words; a click on the row
       // opens the screenshot, where the note is written
@@ -342,6 +343,7 @@ function initAdditionalData() {
     persistDesc().then(() => { if (!createBtn.disabled) createBtn.click(); });
   });
   attachVoiceDictation(descField, descWrap, persistDesc);
+  attachFilePicker();
   // One line until there is more to say: the box grows with its text (up to
   // about five lines, then it scrolls), whether typed or spoken.
   // It also takes any spare height of the popup (CSS flex), so the window
@@ -717,7 +719,7 @@ function openRep() {
 }
 
 // ---------- the ways in ----------
-// Each has its own button on the brief; there is no Add menu (and no upload).
+// Each has its own button on the brief; a file comes in through the paperclip.
 recMain.addEventListener('click', () => recordBrief());
 // "Add evidence": the ways on a sheet of their own, over the brief.
 function openAddEvidence() {
@@ -816,11 +818,45 @@ const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // Supabase object cap
 const IMAGE_MAX_EDGE = 1600;
 const VIDEO_EXT = { 'video/webm': 'webm', 'video/mp4': 'mp4', 'video/quicktime': 'mov' };
 
+// The paperclip in the text box: images join the screenshots, a video becomes
+// the recording. A pasted image (Ctrl+V in the box) goes the same way.
+const CLIP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.6-8.9 8.9a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"/></svg>';
+let clipBtn = null;
+function attachFilePicker() {
+  clipBtn = document.createElement('button');
+  clipBtn.type = 'button';
+  clipBtn.className = 'desc-clip';
+  clipBtn.innerHTML = CLIP_SVG;
+  descWrap.appendChild(clipBtn);
+  clipBtn.addEventListener('click', () => {
+    const shots = room() > 0, video = !draft.recording;
+    if (shots || video) pickFiles(shots, video);
+  });
+  descField.addEventListener('paste', (e) => {
+    const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
+    if (!files.length) return;
+    e.preventDefault();
+    addFiles(files);
+  });
+  updateClip();
+}
+const room = () => Math.max(0, MAX_SHOTS - (draft.screenshots || []).length);
+// What it can still take, said in its name; with room for nothing it is off.
+function updateClip() {
+  if (!clipBtn) return;
+  const shots = room() > 0, video = !draft.recording;
+  const label = shots && video ? 'Attach images or a video' : shots ? 'Attach images' : video ? 'Attach a video' : 'Nothing more fits in this brief';
+  clipBtn.disabled = !shots && !video;
+  clipBtn.title = label;
+  clipBtn.setAttribute('aria-label', label);
+}
+
 function pickFiles(images, videos) {
   const accept = [];
   if (images) accept.push('image/*');
   if (videos) accept.push(...Object.keys(VIDEO_EXT));
   filePick.accept = accept.join(',');
+  filePick.multiple = !!images;
   filePick.value = '';
   filePick.click();
 }
@@ -833,42 +869,60 @@ async function addFiles(files) {
   clearInlineError();
   const images = files.filter((f) => f.type.startsWith('image/'));
   const videos = files.filter((f) => f.type.startsWith('video/'));
-  const room = Math.max(0, MAX_SHOTS - (draft.screenshots || []).length);
+  if (!images.length && !videos.length) { showInlineError('Images or a video only.'); return; }
+  const space = room();
   let lastShotId = null;
-  for (const f of images.slice(0, room)) {
+  for (const f of images.slice(0, space)) {
     let dataUrl;
-    try { dataUrl = await imageToPngDataUrl(f); } catch { showInlineError(`Couldn’t read ${f.name}`); continue; }
+    try { dataUrl = await imageToPngDataUrl(f); } catch { showInlineError(`Couldn’t read ${f.name || 'that image'}.`); continue; }
     const id = genShotId();
     // The picked image IS the clean capture - stash it so Edit drawing works.
     try { await putFile(shotKey(id), await (await fetch(dataUrl)).blob()); } catch {}
-    const saved = await persist((d) => {
-      if (!Array.isArray(d.screenshots)) d.screenshots = [];
-      if (d.screenshots.length >= MAX_SHOTS) return;
-      d.screenshots.push({ id, dataUrl, annotated: false, strokes: [], description: '', pageUrl: null, pageTitle: null, addedAt: Date.now() });
-    });
+    let saved = null;
+    try {
+      saved = await persist((d) => {
+        if (!Array.isArray(d.screenshots)) d.screenshots = [];
+        if (d.screenshots.length >= MAX_SHOTS) return;
+        // its own name is what the row shows (a pasted image has a generic one)
+        const name = f.name && !/^image\.\w+$/i.test(f.name) ? f.name : null;
+        d.screenshots.push({ id, dataUrl, annotated: false, strokes: [], description: '', name, pageUrl: null, pageTitle: null, addedAt: Date.now() });
+      });
+    } catch (err) {
+      deleteFile(shotKey(id)).catch(() => {});
+      showInlineError(/quota/i.test(String(err?.message)) ? 'This brief is full. Remove a screenshot first.' : `Couldn’t add ${f.name || 'that image'}.`);
+      break;
+    }
     if (saved && saved.screenshots.some((s) => s.id === id)) lastShotId = id;
   }
-  if (images.length > room) toast(`${MAX_SHOTS} screenshots max`);
+  if (images.length > space) toast(`${MAX_SHOTS} screenshots max`);
   if (videos.length) {
     if (draft.recording) toast('One video per brief');
     else await addVideoFile(videos[0]);
   }
-  closeSheet();
+  if (currentSheet) closeSheet(); else render();
   if (lastShotId && !videos.length) openShot(lastShotId);
 }
 
-// Uploaded images join the screenshot pipeline as-is (PNG data URLs, filed as
-// screenshots/<id>.png), bounded so a big photo doesn't blow storage quota.
+// Uploaded images join the screenshot pipeline as PNGs (filed as
+// screenshots/<id>.png). A photo makes a heavy PNG, and the draft lives in
+// chrome.storage (10 MB for everything), so a big one is made smaller until it
+// weighs about as much as a screen capture.
+const IMAGE_MAX_CHARS = 2_000_000;
 async function imageToPngDataUrl(file) {
   const bmp = await createImageBitmap(file);
-  const scale = Math.min(1, IMAGE_MAX_EDGE / Math.max(bmp.width, bmp.height));
-  const w = Math.max(1, Math.round(bmp.width * scale));
-  const h = Math.max(1, Math.round(bmp.height * scale));
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  c.getContext('2d').drawImage(bmp, 0, 0, w, h);
-  bmp.close?.();
-  return c.toDataURL('image/png');
+  try {
+    let edge = Math.min(IMAGE_MAX_EDGE, Math.max(bmp.width, bmp.height));
+    for (;;) {
+      const scale = edge / Math.max(bmp.width, bmp.height);
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(bmp.width * scale));
+      c.height = Math.max(1, Math.round(bmp.height * scale));
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      const url = c.toDataURL('image/png');
+      if (url.length <= IMAGE_MAX_CHARS || edge <= 640) return url;
+      edge = Math.round(edge * 0.75);
+    }
+  } finally { bmp.close?.(); }
 }
 
 // A video file takes the recording's slot and its exact upload path: the popup
@@ -1467,13 +1521,14 @@ gallery.addEventListener('click', async (e) => {
       deleteFile(replayKey(draft.id)).catch(() => {});
       deleteFile(replayVoiceKey(draft.id)).catch(() => {});
     } else if (id === 'rec') {
-      await persist((d) => { d.recording = null; d.cloudBriefId = null; d.transcript = ''; d.transcribing = false; d.transcriptFailed = false; d.noSpeech = false; d.includeVideo = false; });
+      // (an upload still running is dropped too: Create must not wait for it)
+      await persist((d) => { d.recording = null; d.cloudBriefId = null; d.transcript = ''; d.transcribing = false; d.transcriptFailed = false; d.noSpeech = false; d.includeVideo = false; d.uploading = false; d.uploadFailed = false; d.uploadError = null; });
       deleteFile(recKey(draft.id)).catch(() => {});
     } else {
       await persist((d) => { d.screenshots = (d.screenshots || []).filter((x) => x.id !== id); });
       deleteFile(shotKey(id)).catch(() => {});
     }
-    renderGallery(); updateCreate(); lastSig = sig(draft);
+    renderGallery(); updateCreate(); updateClip(); lastSig = sig(draft);
     return;
   }
   if (e.target.closest('[data-rec-voice]')) return openRec(true);

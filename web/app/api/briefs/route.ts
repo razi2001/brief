@@ -5,6 +5,7 @@ import { briefVia, detectSourceKind } from "@/lib/brief";
 import { corsPreflight, jsonCors } from "@/lib/cors";
 import { isShareId, isUniqueViolation } from "@/lib/share-id";
 import { track } from "@/lib/events";
+import { checkUploadNames } from "@/lib/upload-names";
 
 export function OPTIONS() {
   return corsPreflight();
@@ -15,7 +16,11 @@ export async function POST(req: NextRequest) {
   const userId = token ? await userIdForToken(token) : null;
   if (!userId) return jsonCors({ error: "unauthorized" }, { status: 401 });
 
-  const body = await req.json(); // { meta, files: string[], shareId?, via? }
+  const body = await req.json().catch(() => null); // { meta, files: string[], shareId?, via? }
+  if (!body || typeof body !== "object") return jsonCors({ error: "bad request" }, { status: 400 });
+  // Checked before anything is created: the names are put into storage paths.
+  const files = checkUploadNames(body.files ?? []);
+  if (!files) return jsonCors({ error: "bad file names" }, { status: 400 });
   const admin = createAdminSupabase();
   const sourceKind = detectSourceKind(body.meta ?? {});
   // User-given brief name, shown on the dashboard while the ticket is filing.
@@ -49,7 +54,7 @@ export async function POST(req: NextRequest) {
   await admin.from("briefs").update({ storage_prefix: prefix }).eq("id", brief.id);
 
   const uploads: Record<string, { path: string; token: string; signedUrl: string }> = {};
-  for (const file of (body.files as string[]) ?? []) {
+  for (const file of files) {
     const path = `${prefix}/${file}`;
     const { data, error: e } = await admin.storage.from("briefs").createSignedUploadUrl(path);
     if (e || !data) return jsonCors({ error: e?.message }, { status: 500 });

@@ -168,6 +168,8 @@ export function Attachments({
       <div className={`grid gap-3 sm:grid-cols-2 ${assets.length ? "mt-3" : ""}`}>
         {assets.map((a, i) => {
           const wide = a.kind !== "image" || images === 1;
+          const shotNo = assets.slice(0, i + 1).filter((x) => x.kind === "image").length;
+          const label = a.kind === "image" ? (images > 1 ? `Screenshot ${shotNo}` : "Screenshot") : a.kind === "replay" ? "Replay" : "Recording";
           return (
             <div key={a.path} className={wide ? "sm:col-span-2" : undefined}>
               <EvidenceCard
@@ -180,6 +182,7 @@ export function Attachments({
                 canRemove={canRemove}
                 index={i}
                 tile={!wide}
+                label={label}
               />
             </div>
           );

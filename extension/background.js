@@ -1103,6 +1103,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           // a failure - works even when the popup is closed.
           try {
             await updateDraft(message.briefId, (d) => {
+              // the recording was removed while it uploaded: nothing to land
+              if (!d.recording) return;
               d.uploading = false;
               if (message.cloudBriefId) {
                 d.cloudBriefId = message.cloudBriefId;
@@ -1144,6 +1146,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           // so the popup shows it, editable.
           try {
             await updateDraft(message.briefId, (d) => {
+              if (!d.recording) return; // removed meanwhile
               d.transcribing = false;
               if (typeof message.transcript === 'string' && message.transcript.trim()) {
                 d.transcript = message.transcript.trim();
