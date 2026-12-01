@@ -863,6 +863,7 @@ body:has(#bashRow:not([hidden])):has(#reconnectBtn:not([hidden])) { --h:0px; }
 .ev-rec .ev-ic { background:rgba(221,105,54,.11); color:#d0602f; }
 #wayShot .ev-ic { background:rgba(61,123,217,.11); color:#3d74cc; }
 #wayRep .ev-ic { background:rgba(122,90,216,.11); color:#6f52c9; }
+#wayUp .ev-ic { background:rgba(46,140,96,.11); color:#2e8c60; }
 .sheet .ev-ways-in { border-radius:12px; background:var(--card); box-shadow:0 0 0 1px var(--hairline), 0 1px 2px rgba(26,22,18,.04); overflow:hidden; }
 
 /* The captures are their card; "Add evidence" is not in it: a quiet dashed
@@ -958,7 +959,7 @@ body:has(#bashRow:not([hidden])):has(#reconnectBtn:not([hidden])) { --h:280px; }
 .create-wrap { margin-top:auto; }
 
 /* the icons on their own: a clean line icon in its colour, no tinted square */
-.ev-ways-in .ev-ic, .ev-ways-in .ev-rec .ev-ic, .ev-ways-in #wayShot .ev-ic, .ev-ways-in #wayRep .ev-ic { width:auto; height:auto; border-radius:0; background:none; }
+.ev-ways-in .ev-ic, .ev-ways-in .ev-rec .ev-ic, .ev-ways-in #wayShot .ev-ic, .ev-ways-in #wayRep .ev-ic, .ev-ways-in #wayUp .ev-ic { width:auto; height:auto; border-radius:0; background:none; }
 .ev-ways-in .ev-ic svg { width:22px; height:22px; stroke-width:1.6; }
 .ev-ways-in .ev-way { height:88px; gap:10px; padding-top:14px; }
 .ev-ways-in .ev-way { height:98px; gap:11px; padding-top:16px; }
@@ -1054,14 +1055,43 @@ body:has(#bashRow:not([hidden])):has(#reconnectBtn:not([hidden])) { --h:262px; }
 .ev-head .ev-add:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 .ev-head .ev-add svg { transform:none; transition:none; }
 
-/* The paperclip: beside the mic, the same quiet square (images join the
-   screenshots, a video becomes the recording). Off when nothing more fits. */
-.composer .ai-field.has-mic, .composer .ai-field.has-mic:focus, #descField { padding-right:72px; }
-.desc-clip { position:absolute; right:36px; top:50%; transform:translateY(-50%); z-index:2; width:28px; height:28px; padding:0; border:0; border-radius:8px;
-  display:grid; place-items:center; cursor:pointer; background:none; color:var(--muted); transition:background var(--t), color var(--t); }
-.desc-clip svg { width:16px; height:16px; }
-.desc-clip:hover:not(:disabled) { background:rgba(26,22,18,.06); color:var(--ink); }
-.desc-clip:active:not(:disabled) { transform:translateY(-50%) scale(.94); }
-.desc-clip:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
-.desc-clip:disabled { opacity:.35; cursor:default; }
-.composer .ai-wrap .desc-mic-msg { right:70px; }
+/* ---------- THE WAYS AS PILLS ----------
+   Record and talk, Screenshot, Last minute, Upload: a 2x2 grid of slim
+   buttons, the icon on the left, the name beside it. Screenshot's time delay
+   is a chevron at its right end ("3s" / "6s" beside it once set); its row
+   opens under the grid. */
+.ev-ways-in { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; }
+.ev-ways-in > .opt-row, .ev-ways-in > .wide { grid-column:1 / -1; }
+.ev-ways-in > .ev-way, .ev-ways-in > .ev-way-card { width:auto; min-width:0; border-radius:11px; }
+.ev-ways-in .ev-way { flex-direction:row; justify-content:flex-start; align-items:center; gap:10px; height:44px; padding:0 12px; text-align:left; }
+.ev-ways-in .ev-ic svg { width:18px; height:18px; }
+.ev-ways-in .ev-t { flex:1 1 auto; min-width:0; }
+.ev-ways-in .ev-t b { display:block; font-size:12.5px; letter-spacing:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ev-ways-in .ev-t small { display:none; }
+.ev-way-card .ev-way-split .ev-way { padding-right:34px; }
+.ev-way-card .ev-way-split .way-opt, .ev-way-card .ev-way-split .way-opt.set { top:50%; right:6px; left:auto; bottom:auto; transform:translateY(-50%);
+  height:24px; min-width:24px; padding:0 3px; justify-content:center; }
+.ev-way-card .ev-way-split .way-opt.set { padding:0 3px 0 6px; }
+.ev-way-card .ev-way-split .way-opt .way-opt-v:empty { display:none; }
+.ev-way-card .ev-way-split .way-opt svg { width:13px; height:13px; }
+
+/* the same softer corners everywhere else */
+.tiles .tile, .composer .ai-field { border-radius:11px; }
+.create-split { border-radius:11px; }
+.header .title { font-size:24px; }
+
+/* the popup's least height: a new brief, the grid two rows tall */
+body, body:has(#bashRow:not([hidden])), body:has(#reconnectBtn:not([hidden])), body:has(#bashRow:not([hidden])):has(#reconnectBtn:not([hidden])) { --h:274px; }
+
+/* "Add evidence": a dashed row under the captures, as wide as they are, so
+   adding more is plain to see. It opens the ways on their sheet. */
+#evAdd { display:flex; align-self:stretch; width:100%; height:32px; margin:0; padding:0 12px; gap:6px; justify-content:center; align-items:center;
+  border:1px dashed rgba(221,105,54,.45); border-radius:9px; background:rgba(221,105,54,.04);
+  font-size:12.5px; font-weight:600; color:#c65a2b; cursor:pointer;
+  transition:background var(--t), border-color var(--t), opacity 180ms ease, transform 200ms cubic-bezier(.23,1,.32,1); }
+#evAdd[hidden] { display:none; }
+#evAdd svg { width:13px; height:13px; color:#c65a2b; transform:none; }
+#evAdd:hover { background:rgba(221,105,54,.09); border-color:rgba(221,105,54,.7); color:#b9541f; }
+#evAdd:active { transform:scale(.99); }
+#evAdd:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+#evAdd.leaving { opacity:0; }

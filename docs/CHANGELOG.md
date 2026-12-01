@@ -2,6 +2,13 @@
 
 The extension's version is in `extension/manifest.json`. The web app deploys from `main`.
 
+## 1.8.6 (2026-12-01)
+
+- **Upload is a way of its own:** a box beside Record and talk, Screenshot and Last minute (images join the screenshots, a video becomes the recording). The paperclip in the text box is gone; pasting an image still works.
+- **The ways are a 2x2 grid of slim buttons**, icon and name, no line under it. Screenshot's time delay is a chevron at its right end.
+- **"Add evidence" is a dashed row** under the evidence, easier to find than the "+ Add" in the header.
+- **Shorter placeholder:** "What went wrong?"
+
 ## 1.8.4 (2026-11-23)
 
 - **Enter sends the brief** from the description box (Shift+Enter is a new line).

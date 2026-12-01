@@ -748,6 +748,7 @@
 .xp .ev-rec .ev-ic { background:rgba(221,105,54,.11); color:#d0602f; }
 .xp #wayShot .ev-ic { background:rgba(61,123,217,.11); color:#3d74cc; }
 .xp #wayRep .ev-ic { background:rgba(122,90,216,.11); color:#6f52c9; }
+.xp #wayUp .ev-ic { background:rgba(46,140,96,.11); color:#2e8c60; }
 .xp .sheet .ev-ways-in { border-radius:12px; background:var(--card); box-shadow:0 0 0 1px var(--hairline), 0 1px 2px rgba(26,22,18,.04); overflow:hidden; }
 
 .xp .ev-add, .xp .ev-card.has + .ev-add { display:flex; align-items:center; justify-content:center; gap:6px; width:100%; height:36px; padding:0 12px;
@@ -823,7 +824,7 @@
 .xp, .xp:has(#bashRow:not([hidden])), .xp:has(#reconnectBtn:not([hidden])), .xp:has(#bashRow:not([hidden])):has(#reconnectBtn:not([hidden])) { --h:280px; }
 .xp .create-wrap { margin-top:auto; }
 
-.xp .ev-ways-in .ev-ic, .xp .ev-ways-in .ev-rec .ev-ic, .xp .ev-ways-in #wayShot .ev-ic, .xp .ev-ways-in #wayRep .ev-ic { width:auto; height:auto; border-radius:0; background:none; }
+.xp .ev-ways-in .ev-ic, .xp .ev-ways-in .ev-rec .ev-ic, .xp .ev-ways-in #wayShot .ev-ic, .xp .ev-ways-in #wayRep .ev-ic, .xp .ev-ways-in #wayUp .ev-ic { width:auto; height:auto; border-radius:0; background:none; }
 .xp .ev-ways-in .ev-ic svg { width:22px; height:22px; stroke-width:1.6; }
 .xp .ev-ways-in .ev-way { height:88px; gap:10px; padding-top:14px; }
 .xp .ev-ways-in .ev-way { height:98px; gap:11px; padding-top:16px; }
@@ -903,15 +904,37 @@
 .xp .ev-head .ev-add:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
 .xp .ev-head .ev-add svg { transform:none; transition:none; }
 
-.xp .composer .ai-field.has-mic, .xp .composer .ai-field.has-mic:focus, .xp #descField { padding-right:72px; }
-.xp .desc-clip { position:absolute; right:36px; top:50%; transform:translateY(-50%); z-index:2; width:28px; height:28px; padding:0; border:0; border-radius:8px;
-  display:grid; place-items:center; cursor:pointer; background:none; color:var(--muted); transition:background var(--t), color var(--t); }
-.xp .desc-clip svg { width:16px; height:16px; }
-.xp .desc-clip:hover:not(:disabled) { background:rgba(26,22,18,.06); color:var(--ink); }
-.xp .desc-clip:active:not(:disabled) { transform:translateY(-50%) scale(.94); }
-.xp .desc-clip:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
-.xp .desc-clip:disabled { opacity:.35; cursor:default; }
-.xp .composer .ai-wrap .desc-mic-msg { right:70px; }
+.xp .ev-ways-in { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; }
+.xp .ev-ways-in > .opt-row, .xp .ev-ways-in > .wide { grid-column:1 / -1; }
+.xp .ev-ways-in > .ev-way, .xp .ev-ways-in > .ev-way-card { width:auto; min-width:0; border-radius:11px; }
+.xp .ev-ways-in .ev-way { flex-direction:row; justify-content:flex-start; align-items:center; gap:10px; height:44px; padding:0 12px; text-align:left; }
+.xp .ev-ways-in .ev-ic svg { width:18px; height:18px; }
+.xp .ev-ways-in .ev-t { flex:1 1 auto; min-width:0; }
+.xp .ev-ways-in .ev-t b { display:block; font-size:12.5px; letter-spacing:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.xp .ev-ways-in .ev-t small { display:none; }
+.xp .ev-way-card .ev-way-split .ev-way { padding-right:34px; }
+.xp .ev-way-card .ev-way-split .way-opt, .xp .ev-way-card .ev-way-split .way-opt.set { top:50%; right:6px; left:auto; bottom:auto; transform:translateY(-50%);
+  height:24px; min-width:24px; padding:0 3px; justify-content:center; }
+.xp .ev-way-card .ev-way-split .way-opt.set { padding:0 3px 0 6px; }
+.xp .ev-way-card .ev-way-split .way-opt .way-opt-v:empty { display:none; }
+.xp .ev-way-card .ev-way-split .way-opt svg { width:13px; height:13px; }
+
+.xp .tiles .tile, .xp .composer .ai-field { border-radius:11px; }
+.xp .create-split { border-radius:11px; }
+.xp .header .title { font-size:24px; }
+
+.xp, .xp:has(#bashRow:not([hidden])), .xp:has(#reconnectBtn:not([hidden])), .xp:has(#bashRow:not([hidden])):has(#reconnectBtn:not([hidden])) { --h:274px; }
+
+.xp #evAdd { display:flex; align-self:stretch; width:100%; height:32px; margin:0; padding:0 12px; gap:6px; justify-content:center; align-items:center;
+  border:1px dashed rgba(221,105,54,.45); border-radius:9px; background:rgba(221,105,54,.04);
+  font-size:12.5px; font-weight:600; color:#c65a2b; cursor:pointer;
+  transition:background var(--t), border-color var(--t), opacity 180ms ease, transform 200ms cubic-bezier(.23,1,.32,1); }
+.xp #evAdd[hidden] { display:none; }
+.xp #evAdd svg { width:13px; height:13px; color:#c65a2b; transform:none; }
+.xp #evAdd:hover { background:rgba(221,105,54,.09); border-color:rgba(221,105,54,.7); color:#b9541f; }
+.xp #evAdd:active { transform:scale(.99); }
+.xp #evAdd:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.xp #evAdd.leaving { opacity:0; }
 
 /* the Guide's own: the app's fonts, shown at once (no page script runs here),
    its fixed parts held inside it, and the app's .sheet look kept off it */

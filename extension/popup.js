@@ -20,6 +20,7 @@ const recMain = $('#recMain');
 const ways = $('#ways');
 const wayShot = $('#wayShot');
 const wayRep = $('#wayRep');
+const wayUp = $('#wayUp');
 const evCard = $('#evCard');
 const evAdd = $('#evAdd');
 const evHead = $('#evHead');
@@ -181,7 +182,6 @@ function render() {
   renderGallery();
   renderBash();
   updateCreate();
-  updateClip();
   setBrandSpin(!!draft.filing || !!draft.uploading);
   lastSig = sig(draft);
 }
@@ -267,11 +267,15 @@ function renderGallery() {
     optRow.classList.remove('open'); optRow.inert = true; $('#shotOpt')?.setAttribute('aria-expanded', 'false');
   }
   wayRep.disabled = wayRep.hidden = !!draft.replay;
+  updateUpload();
   const hasEvidence = !!draft.recording || shots.length > 0 || !!draft.replay;
-  const allUsed = recMain.hidden && shotRow.hidden && wayRep.hidden;
+  const allUsed = recMain.hidden && shotRow.hidden && wayRep.hidden && wayUp.hidden;
+  // two to a row; an odd one out takes the whole last row
+  const wayEls = [recMain, shotRow, wayRep, wayUp], shown = wayEls.filter((w) => !w.hidden);
+  for (const w of wayEls) w.classList.toggle('wide', shown.length % 2 === 1 && w === shown[shown.length - 1]);
   evCard.classList.toggle('has', hasEvidence);
   evHead.hidden = !hasEvidence;
-  if (!hasEvidence) evHead.classList.remove('leaving');
+  if (!hasEvidence) { evHead.classList.remove('leaving'); evAdd.classList.remove('leaving'); }
   evAdd.hidden = !hasEvidence || allUsed;
   // With no evidence the ways are the card itself; with some, "Add evidence"
   // opens them on a sheet of their own (see openAddEvidence).
@@ -343,7 +347,7 @@ function initAdditionalData() {
     persistDesc().then(() => { if (!createBtn.disabled) createBtn.click(); });
   });
   attachVoiceDictation(descField, descWrap, persistDesc);
-  attachFilePicker();
+  attachPaste();
   // One line until there is more to say: the box grows with its text (up to
   // about five lines, then it scrolls), whether typed or spoken.
   // It also takes any spare height of the popup (CSS flex), so the window
@@ -719,7 +723,7 @@ function openRep() {
 }
 
 // ---------- the ways in ----------
-// Each has its own button on the brief; a file comes in through the paperclip.
+// Each has its own button on the brief.
 recMain.addEventListener('click', () => recordBrief());
 // "Add evidence": the ways on a sheet of their own, over the brief.
 function openAddEvidence() {
@@ -739,7 +743,7 @@ let shotDelay = 0;
 function paintShotDelay() {
   for (const b of shotDelayEl.children) b.setAttribute('aria-checked', String(Number(b.dataset.d) === shotDelay));
   shotOpt.classList.toggle('set', shotDelay > 0);
-  $('.way-opt-v', shotOpt).textContent = shotDelay ? `${shotDelay}s delay` : 'No delay';
+  $('.way-opt-v', shotOpt).textContent = shotDelay ? `${shotDelay}s` : '';
 }
 chrome.storage.local.get('shotDelay').then((r) => { shotDelay = [3, 6].includes(r.shotDelay) ? r.shotDelay : 0; paintShotDelay(); }).catch(() => {});
 shotOpt.addEventListener('click', () => {
@@ -818,37 +822,25 @@ const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // Supabase object cap
 const IMAGE_MAX_EDGE = 1600;
 const VIDEO_EXT = { 'video/webm': 'webm', 'video/mp4': 'mp4', 'video/quicktime': 'mov' };
 
-// The paperclip in the text box: images join the screenshots, a video becomes
-// the recording. A pasted image (Ctrl+V in the box) goes the same way.
-const CLIP_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.6-8.9 8.9a5.5 5.5 0 0 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.2 9.2a1.8 1.8 0 0 1-2.6-2.6l8.5-8.5"/></svg>';
-let clipBtn = null;
-function attachFilePicker() {
-  clipBtn = document.createElement('button');
-  clipBtn.type = 'button';
-  clipBtn.className = 'desc-clip';
-  clipBtn.innerHTML = CLIP_SVG;
-  descWrap.appendChild(clipBtn);
-  clipBtn.addEventListener('click', () => {
-    const shots = room() > 0, video = !draft.recording;
-    if (shots || video) pickFiles(shots, video);
-  });
+// Upload, the fourth way: images join the screenshots, a video becomes the
+// recording. A pasted image (Ctrl+V in the text box) goes the same way.
+wayUp.addEventListener('click', () => {
+  const shots = room() > 0, video = !draft.recording;
+  if (shots || video) pickFiles(shots, video);
+});
+function attachPaste() {
   descField.addEventListener('paste', (e) => {
     const files = [...(e.clipboardData?.files || [])].filter((f) => f.type.startsWith('image/'));
     if (!files.length) return;
     e.preventDefault();
     addFiles(files);
   });
-  updateClip();
 }
-const room = () => Math.max(0, MAX_SHOTS - (draft.screenshots || []).length);
-// What it can still take, said in its name; with room for nothing it is off.
-function updateClip() {
-  if (!clipBtn) return;
+function room() { return Math.max(0, MAX_SHOTS - (draft.screenshots || []).length); }
+// With room for nothing more it goes, like a way used up.
+function updateUpload() {
   const shots = room() > 0, video = !draft.recording;
-  const label = shots && video ? 'Attach images or a video' : shots ? 'Attach images' : video ? 'Attach a video' : 'Nothing more fits in this brief';
-  clipBtn.disabled = !shots && !video;
-  clipBtn.title = label;
-  clipBtn.setAttribute('aria-label', label);
+  wayUp.disabled = wayUp.hidden = !shots && !video;
 }
 
 function pickFiles(images, videos) {
@@ -1513,6 +1505,7 @@ gallery.addEventListener('click', async (e) => {
     const last = tile && gallery.querySelectorAll('.tile').length === 1;
     if (last) {
       evHead.classList.add('leaving');
+      evAdd.classList.add('leaving');
       tile.classList.add('fading');
       await new Promise((r) => setTimeout(r, 150));
     } else if (tile) { tile.classList.add('removing'); await new Promise((r) => setTimeout(r, 230)); }
@@ -1528,7 +1521,7 @@ gallery.addEventListener('click', async (e) => {
       await persist((d) => { d.screenshots = (d.screenshots || []).filter((x) => x.id !== id); });
       deleteFile(shotKey(id)).catch(() => {});
     }
-    renderGallery(); updateCreate(); updateClip(); lastSig = sig(draft);
+    renderGallery(); updateCreate(); lastSig = sig(draft);
     return;
   }
   if (e.target.closest('[data-rec-voice]')) return openRec(true);
