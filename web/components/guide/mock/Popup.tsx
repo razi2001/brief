@@ -63,7 +63,7 @@ const MENU: Array<{ key: CreateMode; icon: string; t: string; s: string }> = [
   { key: "prompt", icon: ICON.prompt, t: "Fix prompt", s: "Copies a prompt for your agent" },
 ];
 
-/** popup.html's three ways, as its markup has them. */
+/** popup.html's four ways, as its markup has them. */
 function Ways({ on, used }: { on?: ChoiceKey; used: { video: boolean; shots: number; replay: boolean } }) {
   return (
     <div className="ev-ways-in" id="ways">
@@ -72,7 +72,6 @@ function Ways({ on, used }: { on?: ChoiceKey; used: { video: boolean; shots: num
           <span className="ev-ic">{svg('<path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/>')}</span>
           <span className="ev-t">
             <b>Record and talk</b>
-            <small>Brief writes it</small>
           </span>
         </button>
       )}
@@ -83,11 +82,10 @@ function Ways({ on, used }: { on?: ChoiceKey; used: { video: boolean; shots: num
               <span className="ev-ic">{svg('<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>')}</span>
               <span className="ev-t">
                 <b>Screenshot</b>
-                <small>Mark what is wrong on it</small>
               </span>
             </button>
             <button className="way-opt" type="button" tabIndex={-1}>
-              <span className="way-opt-v">No delay</span>
+              <span className="way-opt-v"></span>
               {svg('<path d="m6 9 6 6 6-6"/>', 2)}
             </button>
           </div>
@@ -98,7 +96,14 @@ function Ways({ on, used }: { on?: ChoiceKey; used: { video: boolean; shots: num
           <span className="ev-ic">{svg('<path d="M3 12a9 9 0 1 0 9-9 9 9 0 0 0-6.4 2.6L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>')}</span>
           <span className="ev-t">
             <b>Last minute</b>
-            <small>Replay this tab</small>
+          </span>
+        </button>
+      )}
+      {(used.shots < 3 || !used.video) && (
+        <button className="ev-way" id="wayUp" type="button" tabIndex={-1}>
+          <span className="ev-ic">{svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>')}</span>
+          <span className="ev-t">
+            <b>Upload</b>
           </span>
         </button>
       )}
@@ -273,10 +278,6 @@ export function MockPopup({
           <section className="composer">
             <div className="ev-head" hidden={!has}>
               <span className="ev-head-t">Evidence</span>
-              <button data-gd="add" className={`ev-add${addOn ? " gd-hover" : ""}`} type="button" tabIndex={-1}>
-                {svg('<path d="M12 5v14M5 12h14"/>', 2)}
-                Add
-              </button>
             </div>
             <div className={`ev-card${has ? " has" : ""}`} id="evCard">
               <div className="gallery">{has && <Rows tiles={tiles} />}</div>
@@ -286,9 +287,15 @@ export function MockPopup({
                 </div>
               )}
             </div>
+            {has && (
+              <button data-gd="add" className={`ev-add${addOn ? " gd-hover" : ""}`} id="evAdd" type="button" tabIndex={-1}>
+                {svg('<path d="M12 5v14M5 12h14"/>', 2)}
+                Add evidence
+              </button>
+            )}
             <div className="ai-wrap">
               <div data-gd="field" id="descField" className={`ai-field has-mic gd-field${fieldOn ? " gd-focus" : ""}`}>
-                {desc ? <span className={typing ? "gd-type gd-caret" : ""}>{desc}</span> : <span className="gd-ph">What went wrong? What did you expect?</span>}
+                {desc ? <span className={typing ? "gd-type gd-caret" : ""}>{desc}</span> : <span className="gd-ph">What went wrong?</span>}
               </div>
             </div>
           </section>
