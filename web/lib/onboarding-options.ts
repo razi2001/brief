@@ -16,6 +16,16 @@ export const ROLES: { label: string; icon: string }[] = [
   { label: "Other", icon: "•" },
 ];
 
+/** "Why do you want to use Brief?" - the job it's hired for, asked once at onboarding. */
+export const REASONS: string[] = [
+  "Report bugs faster",
+  "Clearer tickets for developers",
+  "See what happened before a bug",
+  "Get my team reporting bugs",
+  "Replace another bug tool",
+  "Just exploring",
+];
+
 /** "How'd you hear about Brief?" - attribution captured once at onboarding. */
 export const SOURCES: string[] = [
   "Someone from Brief showed me",

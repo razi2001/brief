@@ -32,6 +32,7 @@ export default async function WelcomePage() {
     <OnboardingClient
       initialRole={ctx.role}
       initialSource={ctx.source}
+      initialReason={ctx.reason}
       greetingName={ctx.greetingName}
       replay={{ team, mine: me.sites, mode: me.mode }}
     />

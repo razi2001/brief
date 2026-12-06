@@ -389,6 +389,10 @@ export default function TrackerPicker({
             <span className="h-1.5 w-1.5 rounded-full bg-[#2e7d32]" aria-hidden="true" />
             Connected ✓
           </span>
+          {/* The dropdown alone was easy to miss: people looked for a way to add a tracker. */}
+          <button type="button" onClick={openMenu} disabled={isBusy} className={QUIET}>
+            Change
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -549,7 +553,7 @@ export default function TrackerPicker({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2.5">{actions()}</div>
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5">{actions()}</div>
       </div>
 
       {message && <p className="mt-3 border-t hairline pt-2.5 text-xs text-muted">{message}</p>}

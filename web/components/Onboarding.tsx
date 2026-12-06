@@ -8,8 +8,7 @@ import BrandMark from "./BrandMark";
 import StandalonePage, { SHEET } from "./StandalonePage";
 import { TrackerLogo } from "./TrackerLogo";
 import { NOT_AVAILABLE, TRACKER_DEFS, useTrackerConnect } from "./useTrackerConnect";
-import { availableFirst } from "./TrackerPicker";
-import { ROLES, SOURCES } from "@/lib/onboarding-options";
+import { REASONS, ROLES, SOURCES } from "@/lib/onboarding-options";
 import { CHROME_STORE_URL } from "@/lib/chrome-store";
 import { useExtensionPaired } from "./ExtensionTokenSync";
 import ReplaySites from "./ReplaySites";
@@ -76,7 +75,8 @@ function StepRail({
   };
   const currentIdx = STEP_ORDER.indexOf(current);
   return (
-    <ol aria-label="Setup steps" className="flex items-center gap-2 sm:gap-3">
+    // The separators stretch and shrink, so five labels fit the card at any width.
+    <ol aria-label="Setup steps" className="flex w-full items-center gap-2">
       {STEP_ORDER.map((s, i) => {
         const done =
           i < currentIdx ||
@@ -85,9 +85,9 @@ function StepRail({
           (s === "replay" && replayDone);
         const active = s === current;
         return (
-          <li key={s} className="flex items-center gap-2 sm:gap-3">
-            {i > 0 && <span aria-hidden="true" className="h-px w-4 bg-hairline sm:w-8" />}
-            <span className="flex items-center gap-1.5">
+          <li key={s} className={`flex items-center gap-2 ${i > 0 ? "min-w-0 flex-auto" : "shrink-0"}`}>
+            {i > 0 && <span aria-hidden="true" className="h-px min-w-2 flex-1 bg-hairline" />}
+            <span className="flex shrink-0 items-center gap-1.5">
               <span
                 aria-hidden="true"
                 className={`flex h-[18px] w-[18px] items-center justify-center rounded-full text-[10px] font-semibold tabular-nums transition-colors ${
@@ -116,27 +116,22 @@ function StepRail({
   );
 }
 
-/** A labelled grid of single-select chips. */
+/** A labelled set of single-select chips. They wrap at their own width, so three questions fit one screen. */
 function ChipGrid({
   label,
   options,
   selected,
   onSelect,
-  columns = 2,
 }: {
   label: string;
   options: { label: string; icon?: string }[];
   selected: string;
   onSelect: (v: string) => void;
-  columns?: number;
 }) {
   return (
     <div>
       <p className="text-[13px] font-medium text-ink-2">{label}</p>
-      <div
-        className="mt-2 grid gap-1.5"
-        style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
-      >
+      <div className="mt-2 flex flex-wrap gap-1.5">
         {options.map((o) => {
           const active = selected === o.label;
           return (
@@ -145,7 +140,7 @@ function ChipGrid({
               type="button"
               onClick={() => onSelect(active ? "" : o.label)}
               aria-pressed={active}
-              className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-[13px] transition-colors ${
+              className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-left text-[13px] transition-colors ${
                 active
                   ? "border-accent/50 bg-accent/[0.06] text-ink shadow-[0_0_0_1px_rgba(221,105,54,.2)]"
                   : "hairline bg-surface text-ink-2 hover:bg-surface-2 hover:text-ink"
@@ -154,8 +149,8 @@ function ChipGrid({
               {o.icon && (
                 <span
                   aria-hidden="true"
-                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-[11px] ${
-                    active ? "bg-accent/15 text-accent" : "bg-surface-2 text-muted"
+                  className={`flex h-4 w-4 shrink-0 items-center justify-center text-[11px] ${
+                    active ? "text-accent" : "text-muted"
                   }`}
                 >
                   {o.icon}
@@ -182,11 +177,13 @@ function ChipGrid({
 export default function Onboarding({
   initialRole,
   initialSource,
+  initialReason = "",
   greetingName,
   replay,
 }: {
   initialRole: string;
   initialSource: string;
+  initialReason?: string;
   greetingName: string;
   replay: OnboardingReplay;
 }) {
@@ -210,6 +207,7 @@ export default function Onboarding({
   const [rawStep, setStep] = useState<Step | null>(null);
   const [role, setRole] = useState(initialRole);
   const [source, setSource] = useState(initialSource);
+  const [reason, setReason] = useState(initialReason);
   const [savingYou, setSavingYou] = useState(false);
   const [finishing, setFinishing] = useState(false);
 
@@ -232,11 +230,32 @@ export default function Onboarding({
     footerRef.current?.scrollIntoView?.({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
   }, [step]);
 
+  // The demo is drawn at a fixed size; on a short screen it is scaled down
+  // (to 60% at most) so the whole step fits without scrolling.
+  const demoRef = useRef<HTMLDivElement>(null);
+  const [demoZoom, setDemoZoom] = useState(1);
+  useEffect(() => {
+    if (step !== "tryit") return;
+    function fit() {
+      const el = demoRef.current;
+      if (!el) return;
+      el.style.zoom = "1";
+      const over = document.documentElement.scrollHeight - window.innerHeight;
+      const natural = el.offsetHeight;
+      const z = natural > 0 ? Math.min(1, Math.max(0.6, (natural - Math.max(0, over)) / natural)) : 1;
+      el.style.zoom = String(z);
+      setDemoZoom(z);
+    }
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [step]);
+
   async function submitYou() {
     if (savingYou) return;
     setSavingYou(true);
-    // Persist whatever's filled; both are optional. Best-effort - advance regardless.
-    await saveSettings({ role, source });
+    // Persist whatever's filled; all optional. Best-effort - advance regardless.
+    await saveSettings({ role, source, reason });
     setSavingYou(false);
     setStep("tracker");
   }
@@ -280,7 +299,7 @@ export default function Onboarding({
   };
   const stepSub: Record<Step, string> = {
     you: "Brief uses this to write tickets the way your team expects them.",
-    tracker: "Brief writes tickets straight into it - no copy-paste, ever.",
+    tracker: "To join your team, connect the tracker your team uses.",
     extension: "This is how you capture a bug: record, talk, done.",
     replay: "Brief keeps the last minute on your app. Talk over it, and the ticket uses what you say.",
     tryit: "Report two bugs. About a minute.",
@@ -289,8 +308,12 @@ export default function Onboarding({
   const backLink = "text-[13px] text-muted no-underline transition-colors hover:text-ink";
 
   return (
-    <StandalonePage>
-      <div className={`w-full ${step === "tryit" ? "max-w-[880px]" : "max-w-[560px]"}`}>
+    <StandalonePage tight>
+      {/* Try it narrows with its scaled-down demo, so the demo keeps its shape. */}
+      <div
+        className={`w-full ${step === "tryit" ? "" : "max-w-[600px]"}`}
+        style={step === "tryit" ? { maxWidth: Math.max(600, Math.round(880 * demoZoom)) } : undefined}
+      >
         <div className={`${SHEET} overflow-hidden`}>
           {/* Greeting + where you are */}
           <div className="px-6 pb-5 pt-7 sm:px-8 sm:pt-8">
@@ -309,7 +332,7 @@ export default function Onboarding({
             <h2 className="text-[15px] font-semibold text-ink">{stepTitle[step]}</h2>
             <p className="mt-1 text-[13px] text-muted">{stepSub[step]}</p>
 
-            {/* ---- Step 1: you (role + source) ---- */}
+            {/* ---- Step 1: you (role + reason + source) ---- */}
             {step === "you" && (
               <div className="mt-5 flex flex-col gap-5">
                 <ChipGrid
@@ -317,14 +340,18 @@ export default function Onboarding({
                   options={ROLES}
                   selected={role}
                   onSelect={setRole}
-                  columns={2}
+                />
+                <ChipGrid
+                  label="Why do you want to use Brief?"
+                  options={REASONS.map((r) => ({ label: r }))}
+                  selected={reason}
+                  onSelect={setReason}
                 />
                 <ChipGrid
                   label="How'd you hear about Brief?"
                   options={SOURCES.map((s) => ({ label: s }))}
                   selected={source}
                   onSelect={setSource}
-                  columns={2}
                 />
               </div>
             )}
@@ -333,40 +360,36 @@ export default function Onboarding({
             {step === "tracker" && (
               <div className="mt-5 flex flex-col gap-2">
                 {notice && <p className="px-1 text-xs text-[#b54328]">{notice}</p>}
-                {availableFirst(TRACKER_DEFS, TRACKER_DEFS.filter((d) => !isAvailable(d)).map((d) => d.key)).map((t) => {
+                {/* Two columns of compact tiles: ten trackers stay five rows, so the step fits one screen. */}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {TRACKER_DEFS.filter((d) => isAvailable(d)).map((t) => {
                   const isBusy = !!busy[t.key];
-                  const available = isAvailable(t);
                   // A click-time error wins; otherwise show why the LAST
                   // attempt didn't finish (Clerk's real verification error).
-                  // The row already says when it isn't available yet.
-                  const clicked = !available && errors[t.key] === NOT_AVAILABLE ? "" : errors[t.key];
+                  const clicked = errors[t.key] === NOT_AVAILABLE ? "" : errors[t.key];
                   const error = clicked || (t.providerMatch ? pendingError(t.providerMatch) : "");
                   // The provider's own words, when the server had them.
                   const detail = clicked && lastError?.provider === t.key ? lastError.detail : undefined;
                   return (
-                    <div key={t.key}>
+                    // A tile with an error takes the full width, so the message reads.
+                    <div key={t.key} className={error ? "sm:col-span-2" : undefined}>
                       <button
                         type="button"
                         onClick={() => connect(t)}
-                        disabled={!isLoaded || anyBusy || !available}
-                        className="flex w-full items-center justify-between gap-3 rounded-lg border hairline bg-surface px-3 py-2.5 text-left transition-colors hover:bg-surface-2 disabled:opacity-60 disabled:hover:bg-surface"
+                        disabled={!isLoaded || anyBusy}
+                        title={t.caption}
+                        className="group flex w-full cursor-pointer items-center gap-2.5 rounded-lg border hairline bg-surface px-2.5 py-2 text-left transition-colors hover:bg-surface-2 disabled:cursor-default disabled:opacity-60 disabled:hover:bg-surface"
                       >
-                        <span className="flex min-w-0 items-center gap-3">
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border hairline bg-surface-2">
-                            <TrackerLogo kind={t.key} size={16} />
-                          </span>
-                          <span className="min-w-0">
-                            <span className="block text-[13px] font-medium text-ink">{t.name}</span>
-                            <span className="block truncate text-xs text-muted">{t.caption}</span>
-                          </span>
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border hairline bg-surface-2">
+                          <TrackerLogo kind={t.key} size={15} />
                         </span>
-                        {available ? (
-                          <span className="shrink-0 text-[13px] font-medium text-accent">
-                            {isBusy ? "Connecting…" : "Connect"}
-                          </span>
-                        ) : (
-                          <span className="shrink-0 text-xs text-muted">{NOT_AVAILABLE}</span>
-                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[13px] font-medium text-ink">{t.name}</span>
+                          <span className="block truncate text-[11.5px] text-muted">{t.caption}</span>
+                        </span>
+                        <span className="shrink-0 text-[12.5px] font-medium text-accent opacity-70 transition-opacity group-hover:opacity-100">
+                          {isBusy ? "Connecting…" : "Connect"}
+                        </span>
                       </button>
                       {error && (
                         <p className="mt-1.5 px-1 text-xs text-[#b54328]">{error}</p>
@@ -379,6 +402,19 @@ export default function Onboarding({
                     </div>
                   );
                 })}
+                </div>
+                {/* The rest are one quiet line, not a column of greyed-out rows. */}
+                {TRACKER_DEFS.some((d) => !isAvailable(d)) && (
+                  <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-1 text-xs text-muted">
+                    <span>Soon:</span>
+                    {TRACKER_DEFS.filter((d) => !isAvailable(d)).map((t) => (
+                      <span key={t.key} className="inline-flex items-center gap-1 opacity-70">
+                        <TrackerLogo kind={t.key} size={12} />
+                        {t.name}
+                      </span>
+                    ))}
+                  </p>
+                )}
               </div>
             )}
 
@@ -468,7 +504,7 @@ export default function Onboarding({
 
             {/* ---- Step 5: try it ---- */}
             {step === "tryit" && (
-              <div className="mt-5">
+              <div ref={demoRef} className="mt-5" style={{ zoom: demoZoom }}>
                 <TryItDemo onOpenGuide={() => finish("/guide")} />
               </div>
             )}
@@ -551,20 +587,6 @@ export default function Onboarding({
           </div>
         </div>
 
-        {/* Escape hatch, as a real button - never trap the user in a wizard.
-            Try it's own footer already finishes. */}
-        {step !== "tryit" && (
-          <div className="mt-5 flex justify-center">
-            <button
-              type="button"
-              onClick={() => finish()}
-              disabled={finishing}
-              className="btn cursor-pointer px-5 py-2.5 text-sm disabled:opacity-60"
-            >
-              Skip setup, straight home
-            </button>
-          </div>
-        )}
       </div>
     </StandalonePage>
   );

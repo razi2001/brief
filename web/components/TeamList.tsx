@@ -1,4 +1,6 @@
 import Avatar from "./Avatar";
+import InviteButton from "./InviteButton";
+import { Eyebrow } from "./SettingsSection";
 import type { TeamMember } from "@/lib/team";
 
 /**
@@ -14,11 +16,13 @@ export function teamSummary(orgName: string, providerName: string, count: number
 }
 
 export default function TeamList({ members }: { members: TeamMember[] }) {
-  if (members.length === 0) return null;
-
   return (
     <div>
-      <ul className="card thin-scroll max-h-[26rem] overflow-y-auto py-1">
+      <Eyebrow aside={<InviteButton />}>
+        {members.length === 0 ? "Just you" : `${members.length} ${members.length === 1 ? "person" : "people"}`}
+      </Eyebrow>
+      {members.length > 0 && (
+      <ul className="card thin-scroll mt-3 max-h-[26rem] overflow-y-auto py-1">
         {members.map((member) => (
           <li
             key={member.userId}
@@ -44,6 +48,7 @@ export default function TeamList({ members }: { members: TeamMember[] }) {
           </li>
         ))}
       </ul>
+      )}
     </div>
   );
 }
