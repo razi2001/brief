@@ -10,6 +10,8 @@ type StandalonePageProps = {
   right?: ReactNode;
   /** Vertically center the content (auth screens), instead of top-aligning it. */
   center?: boolean;
+  /** Less room above and below the content, for pages that should fit one screen (onboarding). */
+  tight?: boolean;
 };
 
 /**
@@ -22,6 +24,7 @@ export default function StandalonePage({
   homeHref = "/",
   right,
   center = false,
+  tight = false,
 }: StandalonePageProps) {
   return (
     <div className="flex min-h-dvh flex-1 flex-col text-ink">
@@ -36,8 +39,8 @@ export default function StandalonePage({
         {right}
       </header>
       <main
-        className={`flex flex-1 flex-col items-center px-4 pb-16 ${
-          center ? "justify-center pt-4 sm:pb-[12vh]" : "pt-4 sm:pt-10"
+        className={`flex flex-1 flex-col items-center px-4 ${
+          tight ? "pb-6 pt-2" : center ? "justify-center pb-16 pt-4 sm:pb-[12vh]" : "pb-16 pt-4 sm:pt-10"
         }`}
       >
         {children}

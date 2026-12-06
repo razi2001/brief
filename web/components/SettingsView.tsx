@@ -88,7 +88,7 @@ export default function SettingsView({
               id: "team",
               label: "Team",
               icon: "team",
-              action: hasTeam ? "View" : "Pick",
+              action: picking ? "Pick" : "View",
               summary: hasTeam ? (
                 <>
                   <span className="truncate text-muted">
@@ -107,17 +107,17 @@ export default function SettingsView({
               ) : (
                 <span className="text-muted">Just you</span>
               ),
-              // Nothing to show or choose: a plain row, not one that opens.
-              body: hasTeam ? (
-                <TeamList members={team.members} />
-              ) : picking ? (
+              // Opens even when it's just you: that's where Invite lives.
+              body: picking ? (
                 <WorkspacePicker
                   provider={picking.provider}
                   providerName={providerName(picking.provider)}
                   noun={picking.noun}
                   workspaces={picking.list}
                 />
-              ) : undefined,
+              ) : (
+                <TeamList members={hasTeam ? team.members : []} />
+              ),
             },
           ]}
         />

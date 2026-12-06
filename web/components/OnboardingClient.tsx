@@ -29,6 +29,7 @@ const Onboarding = dynamic(() => import("./Onboarding"), {
 export default function OnboardingClient(props: {
   initialRole: string;
   initialSource: string;
+  initialReason?: string;
   greetingName: string;
   replay: OnboardingReplay;
 }) {

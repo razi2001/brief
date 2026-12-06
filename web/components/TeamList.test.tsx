@@ -56,8 +56,13 @@ describe("TeamList", () => {
     expect(teamSummary("Acme", "Linear", 1)).toBe("Acme on Linear · just you so far");
   });
 
-  it("renders nothing without a team", () => {
-    const { container } = render(<TeamList members={[]} />);
-    expect(container.innerHTML).toBe("");
+  it("offers Invite with or without a team", () => {
+    render(<TeamList members={[]} />);
+    expect(screen.getByText("Just you")).toBeTruthy();
+    expect(screen.queryByRole("list")).toBeNull();
+    expect(screen.getByRole("button", { name: "Invite" })).toBeTruthy();
+    cleanup();
+    render(<TeamList members={TEAM} />);
+    expect(screen.getByRole("button", { name: "Invite" })).toBeTruthy();
   });
 });

@@ -10,6 +10,7 @@ export const maxDuration = 60;
 const MAX_GUIDANCE = 4000;
 const MAX_ROLE = 100;
 const MAX_SOURCE = 100;
+const MAX_REASON = 100;
 
 // Clerk-session-authed account settings - PARTIAL updates: only the keys
 // present in the body are written (Clerk merges privateMetadata top-level
@@ -67,6 +68,10 @@ export async function POST(req: NextRequest) {
   if ("source" in body) {
     updates.source = String(body.source ?? "").trim().slice(0, MAX_SOURCE);
   }
+  // Why they want Brief, captured during onboarding.
+  if ("reason" in body) {
+    updates.reason = String(body.reason ?? "").trim().slice(0, MAX_REASON);
+  }
   // Any truthy value marks onboarding done "now" (server clock - the client
   // never supplies the timestamp); null clears it (useful for re-testing).
   if ("onboardedAt" in body) {
@@ -86,8 +91,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 500 });
   }
 
-  if ("role" in updates || "source" in updates) {
-    track(userId, "onboarding.about", { role: updates.role, source: updates.source });
+  if ("role" in updates || "source" in updates || "reason" in updates) {
+    track(userId, "onboarding.about", { role: updates.role, source: updates.source, reason: updates.reason });
   }
   if (updates.onboardedAt) track(userId, "onboarding.finished");
 

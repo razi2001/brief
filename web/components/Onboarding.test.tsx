@@ -110,9 +110,9 @@ describe("Onboarding's tracker step", () => {
   it("won't connect a tracker this deployment can't connect yet", async () => {
     renderWizard();
     await screen.findByText("Connect your tracker");
-    const monday = row("Monday");
-    expect(monday).toHaveProperty("disabled", true);
-    expect(monday.textContent).toContain("Not available yet");
+    // Listed on the "Soon" line, with no button to press.
+    expect(screen.queryByRole("button", { name: /^Monday/ })).toBeNull();
+    expect(screen.getByText("Soon:").parentElement?.textContent).toContain("Monday");
     expect(row("Asana")).toHaveProperty("disabled", false);
   });
 
@@ -239,15 +239,19 @@ describe("Onboarding's Try it step", () => {
     expect(router.replace).toHaveBeenCalledWith("/guide");
   });
 
-  it("hides Skip setup only on Try it", async () => {
+  it("asks why you want Brief and saves the answer", async () => {
+    connections = Promise.resolve({ owned: [], configured: {} });
+    render(<Onboarding initialRole="" initialSource="" greetingName="Razi" replay={NO_REPLAY} />);
+    await screen.findByText("Why do you want to use Brief?");
+    fireEvent.click(screen.getByRole("button", { name: /Report bugs faster/ }));
+    fireEvent.click(continueBtn());
+    await screen.findByText("Connect your tracker");
+    expect(settingsPosts()).toContainEqual({ role: "", source: "", reason: "Report bugs faster" });
+  });
+
+  it("has no Skip setup button", async () => {
     renderWizard();
     await screen.findByText("Install the extension");
-    expect(screen.getByRole("button", { name: "Skip setup, straight home" })).toBeTruthy();
-    fireEvent.click(continueBtn());
-    await screen.findByRole("heading", { name: "Turn on Replay" });
-    expect(screen.getByRole("button", { name: "Skip setup, straight home" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
-    await screen.findByRole("heading", { name: "Try it" });
     expect(screen.queryByRole("button", { name: "Skip setup, straight home" })).toBeNull();
   });
 

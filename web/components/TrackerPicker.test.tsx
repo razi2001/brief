@@ -60,6 +60,12 @@ describe("TrackerPicker", () => {
     expect(screen.getByText("Connected ✓")).toBeTruthy();
   });
 
+  it("opens the list from a visible Change button", () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: "Change" }));
+    expect(screen.getAllByRole("option").length).toBe(OPTIONS.length);
+  });
+
   it("lists every tracker when opened, with the current one selected", () => {
     setup();
     fireEvent.click(trigger());
