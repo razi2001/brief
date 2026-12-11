@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LiveIssueLookup, Tracker } from "@/lib/tracker";
 
 // The brief row, and every update written to it.
-const db = vi.hoisted(() => ({ updates: [] as Array<Record<string, unknown>> }));
+const db = vi.hoisted(() => ({ updates: [] as Array<Record<string, unknown>>, removed: [] as string[] }));
 vi.mock("@/lib/supabase/server", () => ({
   createAdminSupabase: () => ({
     from: () => {
@@ -20,13 +20,22 @@ vi.mock("@/lib/supabase/server", () => ({
       });
       return b;
     },
-    storage: { from: () => ({ list: async () => ({ data: [] }), remove: async () => ({}) }) },
+    storage: {
+      from: () => ({
+        list: async () => ({ data: [] }),
+        remove: async (paths: string[]) => {
+          db.removed.push(...paths);
+          return {};
+        },
+      }),
+    },
   }),
 }));
 
 const agent = vi.hoisted(() => ({
   tracker: null as Tracker | null,
   processBrief: vi.fn(),
+  files: [] as Array<{ filename: string; url?: string }>,
 }));
 vi.mock("@/lib/trackers/registry", () => ({
   resolveTrackerOrError: async () => ({ tracker: agent.tracker, error: null }),
@@ -36,7 +45,7 @@ vi.mock("@/lib/agent/compose-draft", () => ({ composeDraftTicket: vi.fn() }));
 vi.mock("@/lib/agent/brief-store", () => ({ supabaseStore: () => ({}) }));
 vi.mock("@/lib/agent/load-brief-input", () => ({
   loadBriefInput: async () => ({
-    input: { json: {}, images: [], evidence: { items: [], files: [], fallback: [] } },
+    input: { json: {}, images: [], evidence: { items: [], files: agent.files, fallback: [] } },
     names: [],
     includeVideo: false,
     recordingName: null,
@@ -47,7 +56,7 @@ vi.mock("@/lib/agent/load-brief-input", () => ({
 vi.mock("@/lib/settings", () => ({ getUserSettings: async () => ({ ticketGuidance: "", role: "" }) }));
 vi.mock("@/lib/brief-filing", () => ({ briefPhase: vi.fn(), releaseFiling: vi.fn() }));
 
-import { filedTicketState, processBriefById } from "./run-processing";
+import { copiedEvidencePaths, filedTicketState, processBriefById } from "./run-processing";
 
 /** A tracker whose only live behaviour is the batch read the tickets feed uses. */
 function fakeTracker(getLiveIssues: (ids: string[]) => Promise<LiveIssueLookup>): Tracker {
@@ -150,5 +159,58 @@ describe("processBriefById", () => {
     await processBriefById("user_1", "b1");
 
     expect(db.updates[0]).toMatchObject({ ticket_state_name: "workflow::In review", ticket_state_color: null });
+  });
+});
+
+describe("evidence the tracker holds a copy of", () => {
+  const E = "https://cloud.get-brief.app/api/evidence/s1";
+  const files = [
+    { filename: "shot-1.png", url: `${E}/screenshots/shot-1.png` },
+    { filename: "shot-2.png", url: `${E}/screenshots/shot-2.png` },
+    { filename: "recording.webm", url: `${E}/recording.webm` },
+    { filename: "f-003.jpg", url: `${E}/replay-frames/f-003.jpg` },
+    { filename: "nourl.png" },
+  ];
+
+  it("maps the copied filenames to their storage paths, and keeps the rest", () => {
+    expect(copiedEvidencePaths("u/b", files, ["shot-1.png", "recording.webm", "f-003.jpg", "nourl.png"])).toEqual([
+      "u/b/screenshots/shot-1.png",
+      "u/b/recording.webm",
+      "u/b/replay-frames/f-003.jpg",
+    ]);
+    expect(copiedEvidencePaths("u/b", files, undefined)).toEqual([]);
+  });
+
+  beforeEach(() => {
+    db.updates = [];
+    db.removed = [];
+    agent.files.splice(0, agent.files.length, ...files);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  const filed = (copiedEvidence?: string[]) =>
+    agent.processBrief.mockResolvedValue({
+      ticketUrl: "https://x/7",
+      ticketIdentifier: ID,
+      ticketTitle: "Pay fails",
+      descriptionMarkdown: "Body",
+      summary: "Pay fails",
+      copiedEvidence,
+    });
+
+  it("deletes Brief's copy once the tracker confirmed its own", async () => {
+    agent.tracker = fakeTracker(async () => ({ issues: {}, gone: [] }));
+    filed(["shot-1.png", "recording.webm"]);
+    await processBriefById("user_1", "b1");
+    expect(db.removed).toEqual(expect.arrayContaining(["user_1/b1/screenshots/shot-1.png", "user_1/b1/recording.webm"]));
+    expect(db.removed).not.toContain("user_1/b1/screenshots/shot-2.png");
+  });
+
+  it("keeps every file when the ticket links to Brief instead", async () => {
+    const t = fakeTracker(async () => ({ issues: {}, gone: [] }));
+    agent.tracker = { ...t, capabilities: { ...t.capabilities, nativeAttachments: false } };
+    filed(["shot-1.png"]);
+    await processBriefById("user_1", "b1");
+    expect(db.removed.some((p) => p.includes("screenshots/") || p.endsWith("recording.webm"))).toBe(false);
   });
 });

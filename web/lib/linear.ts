@@ -617,10 +617,12 @@ export function makeLinearTracker(tok: LinearTok): Tracker {
       let description = descriptionMarkdown;
       // Upload each evidence file and embed it inline (Linear-hosted asset URL).
       const embeds: string[] = [];
+      const copiedEvidence: string[] = [];
       let imgN = 0;
       for (const e of evidence) {
         try {
           const assetUrl = await api.uploadAsset({ filename: e.filename, contentType: e.contentType, bytes: e.bytes });
+          copiedEvidence.push(e.filename);
           if (e.contentType.startsWith("image/")) {
             imgN += 1;
             // The agent's one-line description renders directly above the image,
@@ -642,7 +644,10 @@ export function makeLinearTracker(tok: LinearTok): Tracker {
       // Add the evidence only if the description doesn't already carry hosted
       // assets, and inside the agent's own Evidence section when it wrote one,
       // so the ticket never shows that heading twice.
-      if (embeds.length && !description.includes("uploads.linear.app")) {
+      // An agent that pasted its own uploads.linear.app links already carries
+      // evidence: ours then isn't embedded, so Brief keeps its copies.
+      const embedded = embeds.length > 0 && !description.includes("uploads.linear.app");
+      if (embedded) {
         description = placeEvidence(description, embeds.join("\n\n"));
       }
       description = withBriefAttribution(withLinearDetails(description, details));
@@ -744,7 +749,13 @@ export function makeLinearTracker(tok: LinearTok): Tracker {
         }
       }
 
-      return { id: issue.id, identifier: issue.identifier, url: issue.url, title: issue.title };
+      return {
+        id: issue.id,
+        identifier: issue.identifier,
+        url: issue.url,
+        title: issue.title,
+        copiedEvidence: embedded ? copiedEvidence : [],
+      };
     },
     async updateIssue(identifier, patch: IssuePatch): Promise<UpdateResult> {
       try {

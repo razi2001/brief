@@ -808,6 +808,7 @@ export function makeJiraTracker(tok: JiraTok, cloud: { cloudId: string; siteUrl:
       const created = (await createRes.json()) as { id: string; key: string };
 
       // Attach each evidence file to the Attachments panel.
+      const copiedEvidence: string[] = [];
       for (const e of evidence) {
         try {
           const form = new FormData();
@@ -821,7 +822,8 @@ export function makeJiraTracker(tok: JiraTok, cloud: { cloudId: string; siteUrl:
             headers: { "X-Atlassian-Token": "no-check" },
             body: form,
           });
-          if (!att.ok) console.warn(`[jira-tracker] attachment ${e.filename} failed: ${att.status}`);
+          if (att.ok) copiedEvidence.push(e.filename);
+          else console.warn(`[jira-tracker] attachment ${e.filename} failed: ${att.status}`);
         } catch (err) {
           console.warn("[jira-tracker] attachment error:", e.filename, err);
         }
@@ -858,6 +860,7 @@ export function makeJiraTracker(tok: JiraTok, cloud: { cloudId: string; siteUrl:
         identifier: created.key,
         url: `${cloud.siteUrl}/browse/${created.key}`,
         title,
+        copiedEvidence,
       };
     },
     async updateIssue(identifier, patch: IssuePatch): Promise<UpdateResult> {

@@ -65,6 +65,8 @@ export interface FileResult {
   /** Final workflow state right after filing (post verify/repair), if readable. */
   ticketState?: { name: string; color: string | null };
   summary: string;
+  /** Evidence filenames the tracker confirmed it holds a copy of (see IssueResult). */
+  copiedEvidence?: string[];
 }
 
 export async function processBrief(
@@ -624,5 +626,6 @@ export async function processBrief(
     descriptionMarkdown,
     ticketState,
     summary: finalTitle || "filed",
+    copiedEvidence: created.copiedEvidence,
   };
 }
