@@ -13,7 +13,7 @@ primary_region = 'cdg'
     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY = 'pk_live_Y2xlcmsuZ2V0LWJyaWVmLmFwcCQ'
     NEXT_PUBLIC_CLERK_SIGN_IN_URL = '/sign-in'
     NEXT_PUBLIC_CLERK_SIGN_UP_URL = '/sign-up'
-    NEXT_PUBLIC_SUPABASE_URL = 'https://zoztsincbmaozuulcfez.supabase.co'
+    NEXT_PUBLIC_SUPABASE_URL = 'https://qyetsjraehhyydhdguss.supabase.co'
 
 [env]
   # Node sizes its heap from the machine and stopped at ~490 MB on this 1 GB
