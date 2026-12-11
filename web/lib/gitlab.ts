@@ -504,6 +504,7 @@ export function makeGitlabTracker(tok: GitlabTok): Tracker {
       // Project uploads exist before the issue does, so the evidence can be
       // part of the body from the first save.
       const embeds: GitlabEmbed[] = [];
+      const copiedEvidence: string[] = [];
       // Counted on success only, so a failed upload leaves no gap in the names.
       let imgN = 0;
       let recN = 0;
@@ -522,6 +523,7 @@ export function makeGitlabTracker(tok: GitlabTok): Tracker {
           const up = await glJson<UploadRaw>(tok, `/projects/${proj}/uploads`, { method: "POST", body: form });
           if (!up.markdown) continue;
           embeds.push({ kind, markdown: up.markdown, caption: e.caption });
+          copiedEvidence.push(e.filename);
           if (kind === "image") imgN = n;
           else recN = n;
         } catch (err) {
@@ -632,6 +634,7 @@ export function makeGitlabTracker(tok: GitlabTok): Tracker {
         identifier: refOf(created),
         url: created.web_url,
         title: created.title ?? title,
+        copiedEvidence,
       };
     },
 

@@ -725,6 +725,7 @@ export function makeMondayTracker(tok: MondayTok): Tracker {
 
       // The update id is written into the upload mutation itself (the file
       // endpoint binds only the file as a variable), so it must be digits.
+      const copiedEvidence: string[] = [];
       if (/^\d+$/.test(updateId)) {
         const attach = `mutation ($file: File!) { add_file_to_update(update_id: ${updateId}, file: $file) { id } }`;
         // monday shows a file's name under every attachment, so each goes up
@@ -740,9 +741,10 @@ export function makeMondayTracker(tok: MondayTok): Tracker {
         // lead the attachment strip.
         const logs = technicalLogsFile(details);
         if (logs) files.push({ name: logs.filename, contentType: logs.contentType, bytes: logs.bytes });
-        for (const f of files) {
+        for (const [i, f] of files.entries()) {
           try {
             await mondayUpload(tok, attach, f);
+            if (i < evidence.length) copiedEvidence.push(evidence[i].filename);
           } catch (err) {
             console.warn(`[monday-tracker] upload of ${f.name} failed:`, errorMessage(err));
           }
@@ -776,6 +778,7 @@ export function makeMondayTracker(tok: MondayTok): Tracker {
         identifier: itemId,
         url: await itemUrl(targetId, itemId, created.url),
         title,
+        copiedEvidence,
       };
     },
 

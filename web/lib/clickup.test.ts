@@ -519,6 +519,7 @@ describe("fileIssue", () => {
     });
 
     expect(res).toEqual({
+      copiedEvidence: ["frame-02.jpg", "replay.webm"],
       id: "86b1x2y3z",
       identifier: "86b1x2y3z",
       url: "https://app.clickup.com/t/86b1x2y3z",

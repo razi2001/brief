@@ -656,6 +656,7 @@ export function makeClickUpTracker(tok: ClickUpTok): Tracker {
 
       // Attachments are a separate multipart call per file, after the task exists.
       const embeds: ClickUpEmbed[] = [];
+      const copiedEvidence: string[] = [];
       let shotN = 0;
       let recN = 0;
       for (const e of evidence) {
@@ -682,6 +683,7 @@ export function makeClickUpTracker(tok: ClickUpTok): Tracker {
           if (kind === "image") shotN = n;
           else recN = n;
           embeds.push(kind === "image" ? { kind, url: att.url, caption: e.caption } : { kind, url: att.url });
+          copiedEvidence.push(e.filename);
         } catch (err) {
           console.warn(`[clickup-tracker] evidence upload failed (${kind} ${n}):`, err);
         }
@@ -715,7 +717,7 @@ export function makeClickUpTracker(tok: ClickUpTok): Tracker {
         }
       }
 
-      return { id: created.id, identifier: created.id, url: created.url, title: created.name };
+      return { id: created.id, identifier: created.id, url: created.url, title: created.name, copiedEvidence };
     },
 
     async updateIssue(identifier, patch: IssuePatch): Promise<UpdateResult> {

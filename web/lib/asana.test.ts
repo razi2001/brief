@@ -211,7 +211,7 @@ describe("fileIssue", () => {
     expect(move?.method).toBe("POST");
     expect(move?.json).toEqual({ data: { task: TASK } });
     expect(calls.indexOf(move as Call)).toBeGreaterThan(calls.indexOf(create));
-    expect(out).toEqual({ id: TASK, identifier: TASK, url: PERMALINK, title: "Save fails on long names" });
+    expect(out).toEqual({ id: TASK, identifier: TASK, url: PERMALINK, title: "Save fails on long names", copiedEvidence: [] });
   });
 
   it("files into the project alone when no section matches", async () => {
@@ -430,7 +430,7 @@ describe("fileIssue", () => {
       evidence: [{ filename: "a.png", contentType: "image/png", bytes: PNG }],
       comment: "Seen in production",
     });
-    expect(out).toEqual({ id: TASK, identifier: TASK, url: PERMALINK, title: base.title });
+    expect(out).toEqual({ id: TASK, identifier: TASK, url: PERMALINK, title: base.title, copiedEvidence: ["a.png"] });
     expect(calls.some((c) => c.method === "DELETE")).toBe(false);
     // The rest of the filing still happens.
     expect(calls.find((c) => c.path === `/tasks/${TASK}/stories`)?.json).toEqual({

@@ -505,6 +505,7 @@ describe("fileIssue", () => {
     );
 
     expect(out).toEqual({
+      copiedEvidence: ["replay-frames/f-0001.png", "replay.webm"],
       id: "299",
       identifier: `${PROJECT}#299`,
       url: `${BASE}/${PROJECT}/_workitems/edit/299`,

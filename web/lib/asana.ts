@@ -482,6 +482,7 @@ export function makeAsanaTracker(tok: AsanaTok): Tracker {
       // Inline images must reference attachments already on the task, so the
       // task is created first, the evidence attached, and the notes rewritten.
       const uploaded: AsanaUploaded[] = [];
+      const copiedEvidence: string[] = [];
       let shots = 0;
       let recordings = 0;
       for (const e of evidence ?? []) {
@@ -489,6 +490,7 @@ export function makeAsanaTracker(tok: AsanaTok): Tracker {
         const n = kind === "image" ? ++shots : ++recordings;
         const att = await upload(gid, evidenceFileName(e.contentType, n), e.contentType, e.bytes);
         if (att) {
+          copiedEvidence.push(e.filename);
           uploaded.push({
             kind,
             gid: att.gid,
@@ -534,6 +536,7 @@ export function makeAsanaTracker(tok: AsanaTok): Tracker {
         identifier: gid,
         url: created.permalink_url ?? taskUrl(gid),
         title: created.name ?? title,
+        copiedEvidence,
       };
     },
 
