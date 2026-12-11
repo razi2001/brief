@@ -723,6 +723,7 @@ export function makeAzureTracker(tok: AzureTok): Tracker {
       // Numbered by what actually uploaded, so a failed file leaves no gap
       // between "Screenshot 1" and "Screenshot 3".
       const uploaded: Array<AzureEvidence> = [];
+      const copiedEvidence: string[] = [];
       let images = 0;
       let recordings = 0;
       for (const e of evidence) {
@@ -736,6 +737,7 @@ export function makeAzureTracker(tok: AzureTok): Tracker {
         if (isImage) images += 1;
         else recordings += 1;
         uploaded.push({ url, isImage, caption: e.caption });
+        copiedEvidence.push(e.filename);
       }
 
       const body = buildAzureBody(descriptionMarkdown, uploaded, details);
@@ -836,6 +838,7 @@ export function makeAzureTracker(tok: AzureTok): Tracker {
         identifier: `${projectName}#${created.id}`,
         url: workItemUrl(tok.org, projectName, created.id),
         title: fieldStr(created, AZ_FIELD.title) || title,
+        copiedEvidence,
       };
     },
 

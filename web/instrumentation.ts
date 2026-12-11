@@ -7,5 +7,8 @@ export async function register() {
     if (process.env.NODE_ENV !== "production" || process.env.NEXT_PHASE === "phase-production-build") return;
     const { startTelemetry } = await import("@/lib/telemetry-server");
     startTelemetry();
+    const { startStorageSweep } = await import("@/lib/storage-sweep");
+    const { createAdminSupabase } = await import("@/lib/supabase/server");
+    startStorageSweep(createAdminSupabase);
   }
 }

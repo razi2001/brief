@@ -658,12 +658,16 @@ export function makeTrelloTracker(tok: TrelloTok): Tracker {
       const logs = technicalLogsFile(details);
       if (logs) uploads.push({ name: "Technical logs", ...logs, image: false });
       let coverSet = false;
-      for (const u of uploads) {
+      // A recording is also linked from the description by its Brief url
+      // (buildTrelloDesc), so only screenshots count as Trello's own copy.
+      const copiedEvidence: string[] = [];
+      for (const [i, u] of uploads.entries()) {
         // Only the first screenshot asks to be the cover. If its upload fails,
         // the next screenshot asks instead, so the card still gets one.
         const cover = u.image && !coverSet;
         const ok = await attach(card.id, u, cover);
         if (ok && cover) coverSet = true;
+        if (ok && u.image && i < evidence.length) copiedEvidence.push(evidence[i].filename);
       }
 
       if (comment?.trim()) {
@@ -686,6 +690,7 @@ export function makeTrelloTracker(tok: TrelloTok): Tracker {
         identifier: card.shortLink ?? card.id,
         url: card.shortUrl ?? card.url,
         title: card.name,
+        copiedEvidence,
       };
     },
 

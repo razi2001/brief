@@ -596,6 +596,7 @@ describe("fileIssue", () => {
     mockMonday(filingRoute());
     const r = await makeMondayTracker({ token: TOKEN }).fileIssue(input);
     expect(r).toEqual({
+      copiedEvidence: ["shot-0.png", "rec-1699.webm"],
       id: ITEM_ID,
       identifier: ITEM_ID,
       url: `https://acme.monday.com/boards/${BOARD_ID}/pulses/${ITEM_ID}`,

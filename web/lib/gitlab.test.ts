@@ -244,6 +244,7 @@ describe("fileIssue", () => {
     expect(calls[2].body).toEqual({ title: "Save button does nothing", description: body });
 
     expect(out).toEqual({
+      copiedEvidence: ["frame-02.jpg", "recording-1699.webm"],
       id: "9007",
       identifier: "acme/web#7",
       url: "https://gitlab.com/acme/web/-/issues/7",

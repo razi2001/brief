@@ -356,6 +356,7 @@ describe("fileIssue", () => {
     const out = await makeTrelloTracker(tok).fileIssue(input);
 
     expect(out).toEqual({
+      copiedEvidence: ["shot-1699999.png", "shot-1700000.png"],
       id: CARD_ID,
       identifier: "Xy12Ab34",
       url: "https://trello.com/c/Xy12Ab34",
