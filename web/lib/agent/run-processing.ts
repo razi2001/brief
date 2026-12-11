@@ -75,6 +75,27 @@ export async function filedTicketState(
 }
 
 /**
+ * Storage paths of the evidence files a tracker confirmed it copied. A file's
+ * stored path is the tail of its evidence url (`<base>/<rel>`); a file with no
+ * url can't be located, so it is kept.
+ */
+export function copiedEvidencePaths(
+  prefix: string,
+  files: Array<{ filename: string; url?: string }>,
+  copied: string[] | undefined,
+): string[] {
+  if (!copied?.length) return [];
+  const want = new Set(copied);
+  const out: string[] = [];
+  for (const f of files) {
+    if (!want.has(f.filename) || !f.url) continue;
+    const m = f.url.match(/\/api\/evidence\/[^/]+\/(.+)$/);
+    if (m) out.push(`${prefix}/${m[1]}`);
+  }
+  return out;
+}
+
+/**
  * Orchestrates FILING a single brief: resolve the tracker, download media, run
  * the agent, mark the row 'filed' + clean up on success, or 'failed' on error.
  *
@@ -88,8 +109,8 @@ export async function filedTicketState(
  * draft files to the chosen tracker); unset = the first connected tracker in
  * registry order.
  * The brief's existing share_id is preserved so a draft's link stays stable
- * across export. On success the screenshots (and the recording, when attached)
- * are KEPT in storage so the shareable brief page can embed them.
+ * across export. On success, evidence the tracker confirmed it holds a copy of
+ * (Linear, Jira) is deleted from storage; the rest is kept for the brief page.
  */
 export async function processBriefById(
   userId: string,
@@ -224,9 +245,8 @@ export async function processBriefById(
       }
     }
 
-    // Clean up internal/large media, but KEEP the screenshots and (when the
-    // reporter chose to attach it) the recording, so the shareable brief page
-    // can embed them. brief.json, the audio track, and the sampled keyframes
+    // Clean up internal/large media. Screenshots and an attached recording are
+    // kept for the brief page, unless the tracker holds its own copy (below). brief.json, the audio track, and the sampled keyframes
     // are never shown on the page. Best-effort: the ticket is already filed.
     try {
       const toDelete: string[] = [
@@ -252,6 +272,11 @@ export async function processBriefById(
       const referenced = new Set(
         embedsEvidenceByUrl ? input.evidence.files.map((f) => f.filename) : [],
       );
+      // Evidence the tracker confirmed it now holds its own copy of: the ticket
+      // keeps it, so Brief's copy goes (storage is the cost that grows). Only
+      // files the tracker reported - a failed upload or an unpicked screenshot
+      // stays. The brief page lists storage, so it simply shows less.
+      if (!embedsEvidenceByUrl) toDelete.push(...copiedEvidencePaths(prefix, input.evidence.files, result.copiedEvidence));
       await admin.storage
         .from("briefs")
         .remove(toDelete.filter((p) => !referenced.has(p.split("/").pop() ?? "")));

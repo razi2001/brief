@@ -142,6 +142,12 @@ export interface IssueResult {
   identifier: string;
   url: string;
   title: string;
+  /**
+   * Evidence filenames the tracker now holds its OWN copy of (upload confirmed).
+   * Brief deletes its stored copy of exactly these after filing. Leave unset
+   * when the ticket links to Brief-hosted files instead.
+   */
+  copiedEvidence?: string[];
 }
 
 export interface IssueInput {
